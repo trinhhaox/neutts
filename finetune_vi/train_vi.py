@@ -367,9 +367,14 @@ def main() -> None:
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
-    use_fp16 = torch.cuda.is_available() and not use_bf16
+    use_cuda = torch.cuda.is_available()
+    use_mps = (not use_cuda) and torch.backends.mps.is_available()
+    use_bf16 = (use_cuda and torch.cuda.is_bf16_supported()) or use_mps
+    use_fp16 = use_cuda and not use_bf16
     dtype = torch.bfloat16 if use_bf16 else (torch.float16 if use_fp16 else torch.float32)
+    if use_mps:
+        cfg["num_workers"] = 0
+        print("[train] Apple Silicon MPS detected -> using bf16 + num_workers=0")
 
     model = AutoModelForCausalLM.from_pretrained(cfg["base_model"], torch_dtype=dtype)
     if cfg["grad_checkpoint"]:

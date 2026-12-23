@@ -165,7 +165,10 @@ def main() -> None:
 
         text = ""
         if whisper_model is not None:
-            segs, _ = whisper_model.transcribe(str(clip_path), language="vi", vad_filter=False)
+            import librosa
+
+            clip_16k = librosa.resample(clip, orig_sr=sr, target_sr=16000).astype(np.float32)
+            segs, _ = whisper_model.transcribe(clip_16k, language="vi", vad_filter=False)
             text = " ".join(seg.text.strip() for seg in segs).strip()
             if text and text[-1] not in ".?!":
                 text += "."
