@@ -1,5 +1,7 @@
 # NeuTTS (Vietnamese Edition — `trinhhaox/neutts`)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/trinhhaox/neutts/blob/main/finetune_vi/colab_train_vi.ipynb)
+
 > **Bản mở rộng tiếng Việt dựa trên [neuphonic/neutts](https://github.com/neuphonic/neutts)** — bổ sung trọn bộ chuẩn hóa văn bản tiếng Việt thuần Python, `VietnamesePhonemizer` (Bắc / Trung / Nam), pipeline fine-tune LoRA & Full tối ưu (tích hợp [`dinhthuan/neutts-air-vi`](https://huggingface.co/dinhthuan/neutts-air-vi), [`pnnbao97/VieNeu-TTS`](https://github.com/pnnbao97/VieNeu-TTS) & [`pnnbao-ump/VieNeu-TTS-140h`](https://huggingface.co/datasets/pnnbao-ump/VieNeu-TTS-140h)), xuất GGUF chạy CPU on-device, OpenAI-compatible TTS API server (`/v1/audio/speech`) và bộ benchmark RTF/WER.
 
 [Tiếng Việt (Vietnamese Suite)](#vietnamese-suite) · [Try it](#try-it) · [What you get](#what-you-get) · [Performance](#performance) · [Choose a runtime](#choose-a-runtime) · [Models](#models) · [Voices](#voices) · [Quick start](#quick-start) · [FAQ](#faq) · [Guides](#guides)

@@ -1,5 +1,9 @@
 # Fine-tune & Chạy NeuTTS Tiếng Việt (Bản Tối Ưu Hóa)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/trinhhaox/neutts/blob/main/finetune_vi/colab_train_vi.ipynb)
+
+> **Không có GPU ở nhà?** Bấm nút **Open In Colab** ở trên để chạy trọn gói fine-tune LoRA + xuất GGUF hoàn toàn miễn phí trên **Google Colab T4 16GB** (`finetune_vi/colab_train_vi.ipynb`).
+
 Bộ pipeline hoàn chỉnh tích hợp vào `neutts`, kết hợp các ưu điểm từ:
 - **`neuphonic/neutts-air`** (Qwen2.5-0.5B + NeuCodec, Apache 2.0)
 - **`dinhthuan/neutts-air-vi`** (Checkpoint tiếng Việt pre-trained trên 2.6M+ mẫu, Apache 2.0)
