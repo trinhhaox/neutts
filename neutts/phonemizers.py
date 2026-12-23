@@ -107,6 +107,29 @@ class FrenchPhonemizer(BasePhonemizer):
         return phonemes.replace("-", "")
 
 
+class VietnamesePhonemizer(BasePhonemizer):
+    """Vietnamese phonemizer using pure-Python normalization + espeak-ng (`vi`).
+
+    Supports Northern (`vi`), Central (`vi-vn-x-central`), and Southern (`vi-vn-x-south`).
+    """
+
+    def __init__(self, language_code: str = "vi", prefer_vinorm: bool = False):
+        super().__init__(language_code)
+        self.prefer_vinorm = prefer_vinorm
+
+    def preprocess(self, text: str) -> str:
+        from .vi_normalizer import normalize_vietnamese_text
+
+        return normalize_vietnamese_text(text, prefer_vinorm=self.prefer_vinorm)
+
+    def clean(self, phonemes: str) -> str:
+        # Collapse irregular whitespace emitted by espeak-ng
+        return " ".join(phonemes.split())
+
+
 CUSTOM_PHONEMIZERS = {
     "fr-fr": FrenchPhonemizer,
+    "vi": VietnamesePhonemizer,
+    "vi-vn-x-central": VietnamesePhonemizer,
+    "vi-vn-x-south": VietnamesePhonemizer,
 }

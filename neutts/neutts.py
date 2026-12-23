@@ -34,6 +34,8 @@ BACKBONE_LANGUAGE_MAP = {
     "neuphonic/neutts-nano-spanish": "es",
     "neuphonic/neutts-nano-spanish-q4-gguf": "es",
     "neuphonic/neutts-nano-spanish-q8-gguf": "es",
+    # vi community models (Apache 2.0)
+    "dinhthuan/neutts-air-vi": "vi",
 }
 
 
@@ -343,6 +345,55 @@ class NeuTTS:
         )
 
         return watermarked_wav
+
+    def infer_long(
+        self,
+        text: str,
+        ref_codes: np.ndarray | torch.Tensor,
+        ref_text: str,
+        emotion: str | None = None,
+        temperature: float = 1.0,
+        top_k: int = 50,
+        max_chars: int = 220,
+        silence_sec: float = 0.15,
+        crossfade_sec: float = 0.02,
+    ) -> np.ndarray:
+        """Synthesize arbitrarily long text by splitting at sentence boundaries
+        and stitching chunks with smooth cross-fading.
+        """
+        from .vi_normalizer import split_vietnamese_sentences
+
+        chunks = split_vietnamese_sentences(text, max_chars=max_chars)
+        if not chunks:
+            return np.array([], dtype=np.float32)
+        if len(chunks) == 1:
+            return self.infer(chunks[0], ref_codes, ref_text, emotion, temperature, top_k)
+
+        silence = np.zeros(int(self.sample_rate * silence_sec), dtype=np.float32)
+        xfade = int(self.sample_rate * crossfade_sec)
+        output: np.ndarray | None = None
+
+        for chunk in chunks:
+            wav = np.asarray(
+                self.infer(chunk, ref_codes, ref_text, emotion, temperature, top_k),
+                dtype=np.float32,
+            )
+            if output is None:
+                output = wav
+                continue
+
+            if len(silence) > 0:
+                output = np.concatenate([output, silence])
+
+            if xfade > 0 and len(output) > xfade and len(wav) > xfade:
+                fade_out = np.linspace(1.0, 0.0, xfade, dtype=np.float32)
+                fade_in = np.linspace(0.0, 1.0, xfade, dtype=np.float32)
+                blended = output[-xfade:] * fade_out + wav[:xfade] * fade_in
+                output = np.concatenate([output[:-xfade], blended, wav[xfade:]])
+            else:
+                output = np.concatenate([output, wav])
+
+        return output if output is not None else np.array([], dtype=np.float32)
 
     def infer_stream(
         self,
