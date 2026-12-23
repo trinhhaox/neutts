@@ -26,6 +26,7 @@ Example usage:
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 import time
 from pathlib import Path
@@ -133,6 +134,7 @@ def _iter_hf_samples(
     reuse_phones: bool,
 ) -> Iterator[Dict[str, Any]]:
     from datasets import load_dataset
+    import soundfile as sf
 
     ds = load_dataset(dataset_name, subset, split=split, streaming=streaming)
     count = 0
@@ -145,7 +147,20 @@ def _iter_hf_samples(
             continue
 
         audio = row.get("audio")
-        if audio is None or "array" not in audio:
+        if audio is None:
+            continue
+
+        wav = None
+        sr = None
+        if isinstance(audio, dict):
+            if "array" in audio and audio["array"] is not None:
+                wav = np.asarray(audio["array"], dtype=np.float32)
+                sr = int(audio["sampling_rate"])
+            elif audio.get("bytes"):
+                wav, sr = sf.read(io.BytesIO(audio["bytes"]), dtype="float32", always_2d=False)
+            elif audio.get("path") and Path(audio["path"]).is_file():
+                wav, sr = sf.read(audio["path"], dtype="float32", always_2d=False)
+        if wav is None or sr is None:
             continue
 
         speaker = (
@@ -157,12 +172,12 @@ def _iter_hf_samples(
         )
         existing_phones = None
         if reuse_phones:
-            existing_phones = row.get("phones") or row.get("phonemes")
+            existing_phones = row.get("phonemized_text") or row.get("phones") or row.get("phonemes")
 
         yield {
-            "id": str(row.get("id") or row.get("file_name") or f"hf_{idx:07d}"),
-            "wav": np.asarray(audio["array"], dtype=np.float32),
-            "sr": int(audio["sampling_rate"]),
+            "id": str(row.get("_id") or row.get("id") or row.get("file_name") or f"hf_{idx:07d}"),
+            "wav": wav,
+            "sr": int(sr),
             "text": str(text),
             "phones": str(existing_phones) if existing_phones else None,
             "speaker_id": str(speaker),
