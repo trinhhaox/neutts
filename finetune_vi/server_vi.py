@@ -31,10 +31,28 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 import numpy as np
+from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+
+class SpeechRequest(BaseModel):
+    model: str = Field(default="neutts-air-vi")
+    input: str = Field(..., min_length=1, description="Vietnamese text to synthesize")
+    voice: Optional[str] = Field(default=None, description="Registered voice ID in voices_vi.json")
+    response_format: str = Field(default="wav", description="wav | flac | pcm")
+    temperature: float = Field(default=0.9, ge=0.1, le=2.0)
+    top_k: int = Field(default=50, ge=1, le=200)
+    max_chars: int = Field(default=220, ge=50, le=500)
+
+
+class CreateVoiceRequest(BaseModel):
+    name: str = Field(..., min_length=1)
+    transcript: str = Field(..., min_length=1)
+    audio_base64: str = Field(..., min_length=10)
+    filename: str = Field(default="voice.wav")
 
 
 def _encode_audio_bytes(wav: np.ndarray, sample_rate: int, fmt: str) -> tuple[bytes, str]:
@@ -65,10 +83,12 @@ def create_app(
     codec_device: str = "auto",
     lang: str = "vi",
 ):
+    import base64
+    import subprocess
+    import tempfile
     import torch
     from fastapi import FastAPI, HTTPException
-    from fastapi.responses import Response
-    from pydantic import BaseModel, Field
+    from fastapi.responses import HTMLResponse, Response
     from neutts import NeuTTS
 
     def _auto(dev: str) -> str:
@@ -110,14 +130,16 @@ def create_app(
 
     app = FastAPI(title="NeuTTS Vietnamese OpenAI-Compatible API", version="1.0.0")
 
-    class SpeechRequest(BaseModel):
-        model: str = Field(default="neutts-air-vi")
-        input: str = Field(..., min_length=1, description="Vietnamese text to synthesize")
-        voice: Optional[str] = Field(default=None, description="Registered voice ID in voices_vi.json")
-        response_format: str = Field(default="wav", description="wav | flac | pcm")
-        temperature: float = Field(default=0.9, ge=0.1, le=2.0)
-        top_k: int = Field(default=50, ge=1, le=200)
-        max_chars: int = Field(default=220, ge=50, le=500)
+    @app.get("/", response_class=HTMLResponse)
+    def web_ui():
+        ui_file = Path(__file__).resolve().parent / "web_ui.html"
+        if not ui_file.is_file():
+            raise HTTPException(status_code=404, detail="web_ui.html not found")
+        return HTMLResponse(ui_file.read_text(encoding="utf-8"))
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return Response(status_code=204)
 
     @app.get("/health")
     def health():
@@ -132,6 +154,66 @@ def create_app(
     @app.get("/v1/voices")
     def list_voices():
         return {"voices": voices_meta}
+
+    @app.post("/v1/voices/create")
+    def create_voice(req: CreateVoiceRequest):
+        if is_onnx:
+            raise HTTPException(
+                status_code=400,
+                detail="ONNX decoder-only mode cannot encode new voices. Use PyTorch codec or make_voice_vi.py.",
+            )
+        import soundfile as sf
+        from neutts.vi_normalizer import normalize_vietnamese_text
+
+        safe_name = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in req.name.strip())
+        if not safe_name:
+            raise HTTPException(status_code=400, detail="Tên giọng không hợp lệ.")
+
+        raw_bytes = base64.b64decode(req.audio_base64)
+        ext = Path(req.filename).suffix or ".wav"
+        with tempfile.TemporaryDirectory() as td:
+            src_p = Path(td) / f"in{ext}"
+            wav_p = Path(td) / "out16k.wav"
+            src_p.write_bytes(raw_bytes)
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(src_p), "-af", "highpass=f=80", "-ac", "1", "-ar", "16000", str(wav_p)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            wav, sr = sf.read(str(wav_p), dtype="float32", always_2d=False)
+            if wav.ndim > 1:
+                wav = wav.mean(axis=-1)
+            peak = float(np.max(np.abs(wav))) if len(wav) > 0 else 0.0
+            if peak > 1e-6:
+                wav = wav * (0.90 / peak)
+            dur = round(len(wav) / float(sr), 2)
+
+            with infer_lock:
+                wav_t = torch.from_numpy(wav).float().unsqueeze(0).unsqueeze(0).to(cc_dev)
+                with torch.no_grad():
+                    codes = tts.codec.encode_code(audio_or_path=wav_t).squeeze(0).squeeze(0).cpu()
+
+        voices_dir.mkdir(parents=True, exist_ok=True)
+        codes_file = voices_dir / f"{safe_name}.pt"
+        torch.save(codes, codes_file)
+
+        entry = {
+            "codes_path": codes_file.name,
+            "transcript": req.transcript.strip(),
+            "normalized_transcript": normalize_vietnamese_text(req.transcript.strip()),
+            "language": lang,
+            "region": "north",
+            "gender": "unknown",
+            "description": f"Giọng tải lên ({dur}s)",
+            "duration_s": dur,
+            "n_tokens": int(codes.numel()),
+        }
+        voices_meta[safe_name] = entry
+        voices_codes[safe_name] = codes
+        reg = {"voices": voices_meta}
+        registry_path.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return {"voice": safe_name, "duration_s": dur, "n_tokens": int(codes.numel())}
 
     @app.post("/v1/audio/speech")
     def synthesize_speech(req: SpeechRequest):

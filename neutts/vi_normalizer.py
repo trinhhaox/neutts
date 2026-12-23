@@ -175,14 +175,14 @@ def _replace_abbreviations(text: str) -> str:
 
 
 def _replace_dates(text: str) -> str:
-    # dd/mm/yyyy or dd-mm-yyyy
+    # dd/mm/yyyy or dd-mm-yyyy (avoid duplicating a leading "ngày")
     def _dmy(match: re.Match) -> str:
-        d, m, y = int(match.group(1)), int(match.group(2)), int(match.group(3))
+        d, m, y = int(match.group(2)), int(match.group(3)), int(match.group(4))
         if not (1 <= d <= 31 and 1 <= m <= 12):
             return match.group(0)
         return f"ngày {int_to_vietnamese(d)} tháng {int_to_vietnamese(m)} năm {int_to_vietnamese(y)}"
 
-    text = re.sub(r"\b(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})\b", _dmy, text)
+    text = re.sub(r"\b(ngày\s+)?(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})\b", _dmy, text, flags=re.IGNORECASE)
 
     # dd/mm (when preceded by ngày or standalone valid date)
     def _dm(match: re.Match) -> str:

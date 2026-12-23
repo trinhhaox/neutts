@@ -205,11 +205,15 @@ def main() -> None:
     from neutts.phonemizers import VietnamesePhonemizer
 
     device = _select_device(args.device)
-    print(f"[prepare] Loading NeuCodec ({args.codec_repo}) on {device} ...")
+    print(f"[prepare] Loading NeuCodec ({args.codec_repo}) on {device} ...", flush=True)
     codec = NeuCodec.from_pretrained(args.codec_repo).eval().to(device)
     phonemizer = VietnamesePhonemizer(language_code=args.lang, prefer_vinorm=args.prefer_vinorm)
 
     if args.hf_dataset:
+        print(
+            f"[prepare] Opening HF dataset '{args.hf_dataset}' (split={args.split}, streaming={args.streaming}, max_samples={args.max_samples}) ...",
+            flush=True,
+        )
         sample_iter = _iter_hf_samples(
             dataset_name=args.hf_dataset,
             split=args.split,
@@ -268,11 +272,12 @@ def main() -> None:
         )
         total_sec += dur
 
-        if idx % 200 == 0:
+        if idx == 1 or idx % 25 == 0:
             elapsed = time.perf_counter() - t0
             print(
                 f"[prepare] processed={idx} kept={len(records)} skipped={skipped} "
-                f"audio={total_sec/3600:.2f}h ({elapsed:.1f}s)"
+                f"audio={total_sec/60:.1f}m ({elapsed:.1f}s)",
+                flush=True,
             )
 
     if not records:
