@@ -24,11 +24,12 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -53,6 +54,47 @@ class CreateVoiceRequest(BaseModel):
     transcript: str = Field(..., min_length=1)
     audio_base64: str = Field(..., min_length=10)
     filename: str = Field(default="voice.wav")
+
+
+class SrtSpeechRequest(BaseModel):
+    model: str = Field(default="neutts-air-vi")
+    srt_content: str = Field(..., min_length=1, description="Raw UTF-8 .srt subtitle content")
+    voice: Optional[str] = Field(default=None)
+    response_format: str = Field(default="wav")
+    temperature: float = Field(default=0.9, ge=0.1, le=2.0)
+    top_k: int = Field(default=50, ge=1, le=200)
+    sync_timestamps: bool = Field(default=True, description="Place each subtitle line at its SRT start timestamp")
+
+
+_SRT_TIME_RE = re.compile(
+    r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})"
+)
+
+
+def parse_srt_entries(srt_text: str) -> List[Tuple[float, float, str]]:
+    """Parse SRT content into list of (start_sec, end_sec, cleaned_text)."""
+    blocks = re.split(r"\r?\n\s*\r?\n", srt_text.strip())
+    entries: List[Tuple[float, float, str]] = []
+    for block in blocks:
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        time_idx = -1
+        m = None
+        for i, ln in enumerate(lines):
+            m = _SRT_TIME_RE.search(ln)
+            if m:
+                time_idx = i
+                break
+        if m is None or time_idx < 0:
+            continue
+        start_s = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) + int(m.group(4)) / 1000.0
+        end_s = int(m.group(5)) * 3600 + int(m.group(6)) * 60 + int(m.group(7)) + int(m.group(8)) / 1000.0
+        text_lines = lines[time_idx + 1 :]
+        text = re.sub(r"<[^>]+>", "", " ".join(text_lines)).strip()
+        if text:
+            entries.append((start_s, end_s, text))
+    return entries
 
 
 def _encode_audio_bytes(wav: np.ndarray, sample_rate: int, fmt: str) -> tuple[bytes, str]:
@@ -102,7 +144,8 @@ def create_app(
 
     is_gguf = backbone_repo.endswith(".gguf") or "gguf" in backbone_repo.lower()
     is_onnx = "onnx" in codec_repo.lower()
-    bb_dev = "cpu" if is_gguf and backbone_device == "auto" else _auto(backbone_device)
+    # Enable Metal (MPS) or CUDA GPU acceleration automatically for GGUF as well
+    bb_dev = _auto(backbone_device)
     cc_dev = "cpu" if is_onnx else _auto(codec_device)
 
     tts = NeuTTS(
@@ -256,6 +299,80 @@ def create_app(
                 "X-Inference-Sec": f"{elapsed:.3f}",
                 "X-RTF": f"{rtf:.3f}",
                 "X-Voice": voice_id,
+            },
+        )
+
+    @app.post("/v1/audio/srt")
+    def synthesize_srt(req: SrtSpeechRequest):
+        if not voices_codes:
+            raise HTTPException(
+                status_code=400,
+                detail="No voices registered. Create one first with `python finetune_vi/make_voice_vi.py`.",
+            )
+        voice_id = req.voice or next(iter(voices_codes.keys()))
+        if voice_id not in voices_codes:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown voice '{voice_id}'. Available: {list(voices_codes.keys())}",
+            )
+
+        entries = parse_srt_entries(req.srt_content)
+        if not entries:
+            raise HTTPException(status_code=400, detail="Không tìm thấy dòng phụ đề hợp lệ trong file .srt.")
+
+        ref_codes = voices_codes[voice_id]
+        ref_text = voices_meta[voice_id]["transcript"]
+        sr = tts.sample_rate
+
+        t0 = time.perf_counter()
+        if not req.sync_timestamps:
+            full_text = " ".join(text for _, _, text in entries)
+            with infer_lock:
+                wav = tts.infer_long(
+                    text=full_text,
+                    ref_codes=ref_codes,
+                    ref_text=ref_text,
+                    temperature=req.temperature,
+                    top_k=req.top_k,
+                )
+        else:
+            # Synthesize each cue and place it on the timeline at its SRT start timestamp
+            segments: List[Tuple[int, np.ndarray]] = []
+            cursor = 0
+            with infer_lock:
+                for start_s, _end_s, text in entries:
+                    seg = np.asarray(
+                        tts.infer_long(
+                            text=text,
+                            ref_codes=ref_codes,
+                            ref_text=ref_text,
+                            temperature=req.temperature,
+                            top_k=req.top_k,
+                        ),
+                        dtype=np.float32,
+                    )
+                    target_pos = max(cursor, int(round(start_s * sr)))
+                    segments.append((target_pos, seg))
+                    cursor = target_pos + len(seg) + int(0.05 * sr)
+
+            total_samples = max((pos + len(seg) for pos, seg in segments), default=0)
+            wav = np.zeros(total_samples, dtype=np.float32)
+            for pos, seg in segments:
+                wav[pos : pos + len(seg)] = seg
+
+        elapsed = time.perf_counter() - t0
+        audio_dur = len(wav) / float(sr)
+        rtf = elapsed / max(audio_dur, 1e-6)
+        payload, media_type = _encode_audio_bytes(wav, sr, req.response_format)
+        return Response(
+            content=payload,
+            media_type=media_type,
+            headers={
+                "X-Audio-Duration-Sec": f"{audio_dur:.3f}",
+                "X-Inference-Sec": f"{elapsed:.3f}",
+                "X-RTF": f"{rtf:.3f}",
+                "X-Voice": voice_id,
+                "X-Subtitle-Count": str(len(entries)),
             },
         )
 

@@ -264,10 +264,19 @@
       <!-- Cột chính: Nhập văn bản & Phát âm thanh -->
       <div class="card">
         <h2>
-          <span>Văn bản cần đọc</span>
+          <span>Văn bản cần đọc (hoặc tải file .txt / .srt)</span>
           <span id="charCount" style="font-weight:400;color:var(--muted);font-size:12px;">0 ký tự</span>
         </h2>
-        <textarea id="inputText" placeholder="Nhập văn bản tiếng Việt (hỗ trợ số, ngày tháng, tiền tệ, đoạn văn dài)...">Xin chào mọi người! Hôm nay ngày 23/12/2026 lúc 14:30, đây là giọng nói tiếng Việt được tổng hợp trực tiếp trên máy cá nhân.</textarea>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+          <label for="docFileInput" class="chip" style="margin:0;cursor:pointer;">📄 Tải file .txt / .srt</label>
+          <input id="docFileInput" type="file" accept=".txt,.srt,text/plain" style="display:none;" />
+          <span id="docFileInfo" style="font-size:12px;color:var(--muted);"></span>
+          <label id="srtSyncWrap" style="display:none;align-items:center;gap:5px;margin:0 0 0 auto;font-size:12px;color:var(--text);cursor:pointer;">
+            <input id="srtSyncCheck" type="checkbox" checked />
+            Khớp mốc thời gian SRT (cho video)
+          </label>
+        </div>
+        <textarea id="inputText" placeholder="Nhập văn bản tiếng Việt (hỗ trợ số, ngày tháng, tiền tệ, đoạn văn dài) hoặc tải file .txt / .srt..."></textarea>
 
         <div class="presets">
           <button class="chip" data-text="Chào bạn! Hôm nay trời Hà Nội se lạnh, nắng nhẹ trải đều trên những con phố nhỏ rợp bóng cây xanh.">Mẫu nhẹ nhàng</button>
@@ -354,14 +363,38 @@
     const historyWrap = document.getElementById("historyWrap");
     const historyList = document.getElementById("historyList");
     const serverInfo = document.getElementById("serverInfo");
+    const docFileInput = document.getElementById("docFileInput");
+    const docFileInfo = document.getElementById("docFileInfo");
+    const srtSyncWrap = document.getElementById("srtSyncWrap");
+    const srtSyncCheck = document.getElementById("srtSyncCheck");
 
     let voicesMap = {};
+    let isSrtMode = false;
+    inputText.value = "Xin chào mọi người! Hôm nay ngày 23/12/2026 lúc 14:30, đây là giọng nói tiếng Việt được tổng hợp trực tiếp trên máy cá nhân.";
+
+    function detectSrt(txt) {
+      return /\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}/.test(txt);
+    }
 
     function updateCount() {
       charCount.textContent = `${inputText.value.length} ký tự`;
+      isSrtMode = detectSrt(inputText.value);
+      srtSyncWrap.style.display = isSrtMode ? "inline-flex" : "none";
+      if (!genBtn.disabled) {
+        genBtn.textContent = isSrtMode ? "Tạo giọng đọc từ phụ đề SRT" : "Tạo giọng nói";
+      }
     }
     inputText.addEventListener("input", updateCount);
     updateCount();
+
+    docFileInput.addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const content = await f.text();
+      inputText.value = content;
+      docFileInfo.textContent = `Đã nạp: ${f.name}`;
+      updateCount();
+    });
 
     document.querySelectorAll(".chip").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -413,17 +446,29 @@
 
       try {
         const fmt = document.getElementById("formatSelect").value;
-        const res = await fetch("/v1/audio/speech", {
+        const endpoint = isSrtMode ? "/v1/audio/srt" : "/v1/audio/speech";
+        const payload = isSrtMode
+          ? {
+              model: "neutts-air-vi",
+              voice: voiceSelect.value || null,
+              srt_content: text,
+              response_format: fmt,
+              temperature: parseFloat(document.getElementById("tempInput").value) || 0.9,
+              top_k: parseInt(document.getElementById("topKInput").value, 10) || 50,
+              sync_timestamps: srtSyncCheck.checked,
+            }
+          : {
+              model: "neutts-air-vi",
+              voice: voiceSelect.value || null,
+              input: text,
+              response_format: fmt,
+              temperature: parseFloat(document.getElementById("tempInput").value) || 0.9,
+              top_k: parseInt(document.getElementById("topKInput").value, 10) || 50,
+            };
+        const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "neutts-air-vi",
-            voice: voiceSelect.value || null,
-            input: text,
-            response_format: fmt,
-            temperature: parseFloat(document.getElementById("tempInput").value) || 0.9,
-            top_k: parseInt(document.getElementById("topKInput").value, 10) || 50,
-          }),
+          body: JSON.stringify(payload),
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -460,7 +505,7 @@
         statusEl.textContent = `Lỗi: ${e.message}`;
       } finally {
         genBtn.disabled = false;
-        genBtn.textContent = "Tạo giọng nói";
+        updateCount();
       }
     });
 
