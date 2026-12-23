@@ -595,16 +595,45 @@ class NeuTTS:
         prompt = self._ggml_prompt(ref_codes, ref_text, input_text, emotion)
         # a full re-prefill keeps repeated calls bit-identical
         self.backbone.reset()
-        output = self.backbone(
-            prompt,
-            max_tokens=self.max_context,
-            temperature=temperature,
-            top_k=top_k,
-            stop=["<|SPEECH_GENERATION_END|>"],
-            seed=self._call_seed(),
+        prompt_tokens = self.backbone.tokenize(
+            prompt.encode("utf-8"), add_bos=False, special=True
         )
-        output_str = output["choices"][0]["text"]
-        return output_str
+        eos_tokens = self.backbone.tokenize(
+            b"<|SPEECH_GENERATION_END|>", add_bos=False, special=True
+        )
+        eos_id = eos_tokens[0] if len(eos_tokens) == 1 else self.backbone.token_eos()
+        max_new = max(1, self.max_context - len(prompt_tokens))
+
+        im_end = self.backbone.token_eos()
+        step = [0]
+
+        def _min_len_proc(input_ids, scores):
+            scores[im_end] = -1e9
+            if step[0] < 50:
+                scores[eos_id] = -1e9
+            step[0] += 1
+            return scores
+
+        gen_tokens: list[int] = []
+        self.backbone.set_seed(self._call_seed())
+        for tok in self.backbone.generate(
+            prompt_tokens,
+            top_k=top_k,
+            temp=temperature,
+            repeat_penalty=1.0,
+            logits_processor=[_min_len_proc],
+            reset=True,
+        ):
+            if tok == eos_id or tok == im_end:
+                break
+            gen_tokens.append(tok)
+            if len(gen_tokens) >= max_new:
+                break
+
+        # special=True preserves <|speech_*|> tokens marked as special by modern llama.cpp GGUF converters
+        return self.backbone.detokenize(gen_tokens, special=True).decode(
+            "utf-8", errors="ignore"
+        )
 
     def _infer_stream_ggml(
         self,
