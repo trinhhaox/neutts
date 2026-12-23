@@ -1,12 +1,46 @@
-# NeuTTS
+# NeuTTS (Vietnamese Edition — `trinhhaox/neutts`)
+
+> **Bản mở rộng tiếng Việt dựa trên [neuphonic/neutts](https://github.com/neuphonic/neutts)** — bổ sung trọn bộ chuẩn hóa văn bản tiếng Việt thuần Python, `VietnamesePhonemizer` (Bắc / Trung / Nam), pipeline fine-tune LoRA & Full tối ưu (tích hợp [`dinhthuan/neutts-air-vi`](https://huggingface.co/dinhthuan/neutts-air-vi), [`pnnbao97/VieNeu-TTS`](https://github.com/pnnbao97/VieNeu-TTS) & [`pnnbao-ump/VieNeu-TTS-140h`](https://huggingface.co/datasets/pnnbao-ump/VieNeu-TTS-140h)), xuất GGUF chạy CPU on-device, OpenAI-compatible TTS API server (`/v1/audio/speech`) và bộ benchmark RTF/WER.
+
+[Tiếng Việt (Vietnamese Suite)](#vietnamese-suite) · [Try it](#try-it) · [What you get](#what-you-get) · [Performance](#performance) · [Choose a runtime](#choose-a-runtime) · [Models](#models) · [Voices](#voices) · [Quick start](#quick-start) · [FAQ](#faq) · [Guides](#guides)
+
+---
+
+## Vietnamese Suite
+
+Bản fork này mở rộng `neutts` để chạy và huấn luyện **TTS tiếng Việt chất lượng cao ngay trên thiết bị cá nhân** (macOS Apple Silicon, Linux, Windows):
+
+- **Chuẩn hóa văn bản tiếng Việt thuần Python (`neutts/vi_normalizer.py`):** Đọc chuẩn số nguyên/thập phân/hàng nghìn, phần trăm, ngày tháng (`23/12/2026`), giờ (`14:30`), tiền tệ (`150.000đ`, `500k`, `$10`), đơn vị đo (`km/h`, `°C`, `GB`...), viết tắt (`TP.HCM`, `PGS.TS`...) và tự động tách câu dài. Không phụ thuộc binary C++ ngoài.
+- **Hỗ trợ 3 vùng miền (`neutts/phonemizers.py`):** `VietnamesePhonemizer` tích hợp `espeak-ng` cho giọng Bắc (`vi`), Trung (`vi-vn-x-central`) và Nam (`vi-vn-x-south`).
+- **Đọc văn bản dài vượt giới hạn 30 giây (`NeuTTS.infer_long`):** Tự tách đoạn theo dấu câu và nối audio bằng cross-fade mượt mà.
+- **Tích hợp sẵn `dinhthuan/neutts-air-vi` (Apache 2.0):** Có thể dùng chạy ngay hoặc làm checkpoint warm-start để fine-tune giọng riêng chỉ với 10–30 phút audio.
+- **Pipeline Fine-tune tối ưu (`finetune_vi/`):**
+  - `prepare_dataset.py` — Đóng gói dữ liệu từ Hugging Face (`pnnbao-ump/VieNeu-TTS-140h`) hoặc thư mục local (`metadata.csv` + `raw_audio/`) sang Parquet nén Zstd kèm NeuCodec codes.
+  - `train_vi.py` — Hỗ trợ **LoRA (`peft` + auto-merge)** và **Full Fine-tune**, **Dynamic Padding Collator** (nhanh hơn 3–4x), **EOS-safe budget filter** (không cắt mất `<|SPEECH_GENERATION_END|>`), và **In-context Voice Cloning Pairing**.
+  - `export_gguf.py` — Xuất checkpoint sang **GGUF (`Q8_0`, `Q4_K_M`)** chạy on-device CPU cùng `neucodec-onnx-decoder-int8`.
+  - `make_voice_vi.py` — Kiểm tra chất lượng audio mẫu (`SHORT`/`LONG`/`QUIET`/`CLIPPED`/`EDGE_NOISE`) và đóng gói giọng clone `.pt` + `voices_vi.json`.
+  - `server_vi.py` — HTTP API server chuẩn OpenAI (`POST /v1/audio/speech`, `GET /v1/voices`, `GET /health`).
+  - `eval_vi.py` — Benchmark tốc độ (`RTF`) và độ chính xác phát âm (`WER` với `faster-whisper`).
+
+### Cài đặt & Chạy nhanh (Tiếng Việt)
+
+```sh
+git clone https://github.com/trinhhaox/neutts.git
+cd neutts
+pip install -e ".[vi]"
+```
+
+Xem hướng dẫn chi tiết từng bước (chuẩn bị dữ liệu, fine-tune LoRA/Full, xuất GGUF, chạy server OpenAI và lưu ý giấy phép) tại **[`finetune_vi/README.md`](finetune_vi/README.md)**.
+
+---
+
+# NeuTTS (Upstream)
 
 Text to speech that runs on your own device: phones, laptops and servers. NeuTTS is a family of small speech models from [Neuphonic](https://neuphonic.com), with the code to run them in Python, Swift, Android and C.
 
 https://github.com/user-attachments/assets/4b2a3c81-0ff2-48af-8876-05110f379c64
 
 **#1 on the [Open TTS Leaderboard](https://huggingface.co/spaces/hf-audio/open_tts_leaderboard?model=neuphonic/neutts-mini-1)** (22 December 2026) across its nine languages, with built-in voices (2.36% average error rate) and with voice cloning (1.94%), and #1 in English with built-in voices (1.07%).
-
-[Try it](#try-it) · [What you get](#what-you-get) · [Performance](#performance) · [Choose a runtime](#choose-a-runtime) · [Models](#models) · [Voices](#voices) · [Quick start](#quick-start) · [FAQ](#faq) · [Guides](#guides)
 
 ## Try it
 
