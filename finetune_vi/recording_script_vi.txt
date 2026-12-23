@@ -1,0 +1,55 @@
+# Kịch bản thu âm 50 câu tiếng Việt chuẩn (đọc ~8-10 phút)
+# Mẹo thu âm:
+# - Ngồi phòng kín, giữ khoảng cách micro cố định (15-20 cm), nói tốc độ tự nhiên như trò chuyện.
+# - Giữa mỗi câu nghỉ 1-1.5 giây để tool `build_voice_dataset.py` tự cắt chính xác từng câu.
+
+01. Xin chào bạn, hôm nay trời Hà Nội se lạnh, nắng nhẹ trải đều trên những con phố nhỏ rợp bóng cây xanh.
+02. Tôi thích cảm giác ngồi bên cửa sổ, nhâm nhi một tách cà phê nóng hổi và lắng nghe những bản nhạc không lời du dương.
+03. Đôi khi, giữa nhịp sống vội vã và ồn ào, chúng ta chỉ cần dừng lại một chút để hít thở thật sâu.
+04. Mỉm cười nhẹ nhàng và tận hưởng trọn vẹn từng khoảnh khắc bình yên luôn mang lại nguồn năng lượng tích cực.
+05. Bạn có thấy thế không? Quả thật, những điều giản dị nhất lại thường mang đến niềm vui bền lâu nhất.
+06. Mỗi buổi sáng, bác sĩ Bảo đều mang bát phở nóng ra bàn ăn cùng cả gia đình trước khi đi làm.
+07. Buổi chiều hôm qua, mưa rào bất chợt đổ xuống khiến đường phố trở nên mát mẻ và trong lành hơn hẳn.
+08. Quyển sách dày hơn ba trăm trang này kể về hành trình khám phá những vùng đất mới đầy thú vị.
+09. Nếu bạn muốn làm chủ một kỹ năng mới, hãy kiên trì luyện tập mỗi ngày dù chỉ mười lăm phút.
+10. Không có thành công nào đến chỉ sau một đêm; mọi kết quả bền vững đều bắt đầu từ những bước đi nhỏ.
+11. Hôm nay là ngày hai mươi tư tháng mười hai năm hai nghìn không trăm hai mươi sáu, không khí cuối năm thật rộn ràng.
+12. Cuộc họp quan trọng sẽ bắt đầu đúng chín giờ ba mươi phút sáng tại phòng hội nghị tầng năm.
+13. Tổng giá trị đơn hàng lần này là một triệu hai trăm năm mươi nghìn đồng, đã bao gồm thuế và phí vận chuyển.
+14. Chương trình ưu đãi đặc biệt giảm hai mươi lăm phần trăm chỉ áp dụng từ thứ hai đến hết chủ nhật tuần này.
+15. Nhiệt độ ngoài trời tại thành phố Hồ Chí Minh hiện tại vào khoảng ba mươi hai độ xê, có nắng nhẹ về trưa.
+16. Tốc độ kết nối mạng đạt hai trăm mê ga bít trên giây, đủ mượt để truyền phát video chất lượng cao.
+17. Anh ấy đã chạy bộ quãng đường mười ki lô mét dọc bờ hồ trong vòng năm mươi lăm phút sáng nay.
+18. Theo báo cáo mới nhất, tỷ lệ người dùng thiết bị di động tăng hơn bốn mươi phần trăm so với cùng kỳ năm ngoái.
+19. Xin vui lòng kiểm tra lại địa chỉ giao hàng và số điện thoại trước khi bấm nút xác nhận đơn hàng.
+20. Cảm ơn quý khách đã tin tưởng và đồng hành cùng chúng tôi trong suốt chặng đường vừa qua.
+21. Trí tuệ nhân tạo đang thay đổi cách chúng ta làm việc, học tập và sáng tạo nội dung mỗi ngày.
+22. Khi mô hình giọng nói chạy trực tiếp trên thiết bị cá nhân, dữ liệu của bạn được bảo mật tuyệt đối.
+23. Không cần kết nối mạng, không tốn chi phí thuê bao hàng tháng, mọi thao tác đều phản hồi gần như tức thì.
+24. Một hệ thống tốt không chỉ nhanh mà còn phải giữ được sự tự nhiên, ấm áp và truyền cảm trong từng câu chữ.
+25. Bạn đã từng thử tạo một trợ lý ảo nói chuyện bằng chính giọng của mình chưa? Nghe thật kỳ diệu phải không nào!
+26. Hãy tưởng tượng mỗi buổi tối, máy tính tự động tóm tắt tin tức trong ngày và đọc cho bạn nghe trong lúc thư giãn.
+27. Việc chuẩn hóa văn bản tiếng Việt giúp máy đọc trôi chảy các con số, ngày tháng, đơn vị đo và từ viết tắt.
+28. Trong lĩnh vực giáo dục, công nghệ giọng nói hỗ trợ học sinh luyện nghe và tiếp cận tài liệu dễ dàng hơn.
+29. Đối với những người làm sáng tạo nội dung, việc lồng tiếng tự động giúp tiết kiệm hàng giờ đồng hồ mỗi tuần.
+30. Tuy nhiên, công nghệ chỉ thực sự có ý nghĩa khi được sử dụng minh bạch, tôn trọng quyền riêng tư và lợi ích cộng đồng.
+31. Gió thu thổi khẽ qua hàng cây ven đường, mang theo hương hoa sữa nồng nàn đặc trưng của phố cổ.
+32. Tiếng chuông nhà thờ ngân vang giữa buổi chiều tĩnh lặng khiến lòng người chợt lắng lại bao suy tư.
+33. Những ký ức tuổi thơ bên mái hiên nhà ngoại vẫn luôn là góc bình yên nhất mỗi khi ta thấy mỏi mệt.
+34. Một bữa cơm gia đình giản dị với canh cua, cà pháo và đĩa rau muống luộc đôi khi ngon hơn mọi sơn hào hải vị.
+35. Dù đi xa đến đâu, hương vị quê nhà và giọng nói thân quen của người thân vẫn luôn khắc sâu trong tâm trí.
+36. Đừng quá lo lắng về những chuyện chưa xảy ra; hãy tập trung làm thật tốt công việc ngay trước mắt bạn.
+37. Khi gặp khó khăn, việc chia nhỏ vấn đề thành từng phần cụ thể sẽ giúp bạn tìm ra hướng giải quyết nhanh hơn.
+38. Lắng nghe người khác bằng sự chân thành là cách ngắn nhất để xây dựng niềm tin và sự thấu hiểu.
+39. Một lời động viên đúng lúc có thể tiếp thêm rất nhiều sức mạnh cho người đang trải qua giai đoạn thử thách.
+40. Hãy dành thời gian chăm sóc sức khỏe, ngủ đủ giấc và vận động đều đặn mỗi ngày nhé!
+41. Thông báo khẩn: tuyến đường trung tâm sẽ tạm phân luồng từ mười tám giờ đến hai mươi mốt giờ tối nay để tổ chức sự kiện.
+42. Dự báo thời tiết các tỉnh miền Bắc đêm không mưa, sáng sớm có sương mù nhẹ, trời rét về đêm và sáng sớm.
+43. Thị trường công nghệ trong nước năm nay ghi nhận nhiều sản phẩm phần cứng và phần mềm đột phá do kỹ sư Việt phát triển.
+44. Hội thảo chuyển đổi số thu hút hơn năm trăm khách mời đến từ các trường đại học và doanh nghiệp công nghệ.
+45. Theo các chuyên gia kinh tế, việc tối ưu hóa quy trình vận hành là chìa khóa giúp doanh nghiệp vừa và nhỏ bứt phá.
+46. Bạn thích đi du lịch biển vào mùa hè hay khám phá vùng núi cao se lạnh vào những tháng cuối năm hơn?
+47. Ôi, bức ảnh hoàng hôn trên vịnh Hạ Long này đẹp đến mức nhìn mãi không muốn rời mắt!
+48. Nhớ mang theo áo khoác mỏng và một chiếc ô nhỏ nhé, thời tiết hôm nay thay đổi khá bất ngờ đấy.
+49. Mọi thứ đã sẵn sàng rồi, chúng ta cùng bắt đầu hành trình mới đầy hứng khởi này thôi nào!
+50. Chúc bạn một ngày thật nhiều niềm vui, bình an và đạt được mọi mục tiêu mà mình đã đề ra.

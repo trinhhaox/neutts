@@ -44,8 +44,8 @@ class SpeechRequest(BaseModel):
     input: str = Field(..., min_length=1, description="Vietnamese text to synthesize")
     voice: Optional[str] = Field(default=None, description="Registered voice ID in voices_vi.json")
     response_format: str = Field(default="wav", description="wav | flac | pcm")
-    temperature: float = Field(default=0.9, ge=0.1, le=2.0)
-    top_k: int = Field(default=50, ge=1, le=200)
+    temperature: float = Field(default=0.75, ge=0.1, le=2.0)
+    top_k: int = Field(default=40, ge=1, le=200)
     max_chars: int = Field(default=220, ge=50, le=500)
 
 
@@ -61,8 +61,8 @@ class SrtSpeechRequest(BaseModel):
     srt_content: str = Field(..., min_length=1, description="Raw UTF-8 .srt subtitle content")
     voice: Optional[str] = Field(default=None)
     response_format: str = Field(default="wav")
-    temperature: float = Field(default=0.9, ge=0.1, le=2.0)
-    top_k: int = Field(default=50, ge=1, le=200)
+    temperature: float = Field(default=0.75, ge=0.1, le=2.0)
+    top_k: int = Field(default=40, ge=1, le=200)
     sync_timestamps: bool = Field(default=True, description="Place each subtitle line at its SRT start timestamp")
 
 
@@ -97,12 +97,36 @@ def parse_srt_entries(srt_text: str) -> List[Tuple[float, float, str]]:
     return entries
 
 
+def _polish_waveform(wav: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Remove DC offset, apply gentle 10ms edge fades, and prevent clipping."""
+    wav = np.asarray(wav, dtype=np.float32)
+    if len(wav) == 0:
+        return wav
+    wav = wav - float(np.mean(wav))
+    peak = float(np.max(np.abs(wav)))
+    if peak > 0.96:
+        wav = wav * (0.95 / peak)
+    fade = min(int(0.01 * sample_rate), len(wav) // 4)
+    if fade > 0:
+        wav[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        wav[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return np.clip(wav, -1.0, 1.0)
+
+
+def _ensure_terminal_punct(text: str) -> str:
+    """Ensure trailing punctuation so TTS ends with natural falling intonation."""
+    t = text.strip()
+    if t and t[-1] not in ".?!…":
+        t += "."
+    return t
+
+
 def _encode_audio_bytes(wav: np.ndarray, sample_rate: int, fmt: str) -> tuple[bytes, str]:
     """Encode float32 mono waveform into wav or pcm16 bytes."""
     import soundfile as sf
 
     fmt = fmt.lower()
-    wav = np.clip(np.asarray(wav, dtype=np.float32), -1.0, 1.0)
+    wav = _polish_waveform(wav, sample_rate)
     if fmt == "pcm":
         pcm16 = (wav * 32767.0).astype("<i2")
         return pcm16.tobytes(), "audio/pcm"
@@ -277,9 +301,10 @@ def create_app(
         ref_text = voices_meta[voice_id]["transcript"]
 
         t0 = time.perf_counter()
+        clean_input = _ensure_terminal_punct(req.input)
         with infer_lock:
             wav = tts.infer_long(
-                text=req.input,
+                text=clean_input,
                 ref_codes=ref_codes,
                 ref_text=ref_text,
                 temperature=req.temperature,
